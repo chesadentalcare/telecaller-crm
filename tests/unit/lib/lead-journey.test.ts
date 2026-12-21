@@ -143,7 +143,8 @@ describe("buildLeadJourney — drip", () => {
     expect(j.summary.dripTrack).toBe("3-month track")
     const current = j.steps[j.steps.length - 1]
     expect(current.title).toBe("Now · In drip nurture")
-    expect(current.detail).toContain("touch 4")
+    // The journey shows the 1-based drip stage (index 4 → "stage 5").
+    expect(current.detail).toContain("stage 5")
   })
 
   it("emits an auto-exit step when the drip is no longer active", () => {
