@@ -23,6 +23,7 @@ import type {
   SixMonthLead,
   RequalificationLead,
   CallsDueLead,
+  LeadDnd,
   MeetingsDueLead,
   UpcomingDripCall,
   ScheduledCall,
@@ -99,6 +100,12 @@ const toReplied = (r: ReplyRowFields): ReplyIndicator | undefined => {
 const toProjection = (p?: { projectedCompletionAt: string; stageIndex: number; totalStages: number; stageLabel: string } | null): DripProjection | undefined =>
   p ? { ...p } : undefined
 
+// DND label — rows from queues that select replyFields carry call_dnd + details.
+const toDnd = (row: object): LeadDnd | null => {
+  const r = row as { call_dnd?: 0 | 1 | boolean | null; call_dnd_at?: string | null; call_dnd_by?: string | null; call_dnd_note?: string | null }
+  return r.call_dnd ? { at: r.call_dnd_at ?? null, by: r.call_dnd_by ?? null, note: r.call_dnd_note ?? null } : null
+}
+
 // ─── mappers ────────────────────────────────────────────────────────────
 const toPipeline = (r: PipelineRow): PipelineLead => ({
   id: String(r.id),
@@ -116,6 +123,7 @@ const toPipeline = (r: PipelineRow): PipelineLead => ({
   value: r.budget_range || undefined,
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
   salesAssignedName: r.sales_assigned_name ?? null,
   lastOutcome: r.last_outcome ?? null,
   lastOutcomeAt: r.last_outcome_at ?? null,
@@ -154,6 +162,7 @@ const toDrip = (r: DripQueueRow): DripLead => {
     state: r.state ?? null,
     replied: toReplied(r),
     flagged: !!r.flagged,
+    dnd: toDnd(r),
     dripNextChannel: r.drip_next_channel ?? null,
     dripNextLabel: r.drip_next_label ?? null,
     dripLastChannel: r.drip_last_channel ?? null,
@@ -171,6 +180,7 @@ const toNoResponse = (r: NoResponseRow): NoResponseLead => ({
   equipment: r.equipment ?? "—",
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
 })
 
 const toIdle = (r: IdleRow): IdleLead => ({
@@ -183,6 +193,7 @@ const toIdle = (r: IdleRow): IdleLead => ({
   currentTrack: r.drip_track ?? null,
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
 })
 
 const toDormant = (r: DormantRow): DormantLead => ({
@@ -195,6 +206,7 @@ const toDormant = (r: DormantRow): DormantLead => ({
   dripTrack: r.drip_track ? trackBackToFront(r.drip_track) : null,
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
 })
 const toDripCompleted = (r: DripCompletedRow): DripCompletedLead => ({
   id: String(r.id),
@@ -206,6 +218,7 @@ const toDripCompleted = (r: DripCompletedRow): DripCompletedLead => ({
   dripTrack: r.drip_track ? trackBackToFront(r.drip_track) : null,
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
 })
 const toLost = (r: LostRow): LostLead => ({
   id: String(r.id),
@@ -224,6 +237,7 @@ const toLost = (r: LostRow): LostLead => ({
   lastMeetingAt: r.last_meeting_at ?? null,
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
 })
 const toWon = (r: WonRow): WonLead => ({
   id: String(r.id),
@@ -236,6 +250,7 @@ const toWon = (r: WonRow): WonLead => ({
   wonBy: r.won_by ?? null,
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
 })
 const toRepliesDue = (r: RepliesDueRow): RepliesDueLead => ({
   id: String(r.id),
@@ -250,6 +265,7 @@ const toRepliesDue = (r: RepliesDueRow): RepliesDueLead => ({
   lastOutcomeBy: r.last_outcome_by ?? null,
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
   cri: r.cri ?? null,
 })
 
@@ -266,6 +282,7 @@ const toReactivation = (r: ReactivationRow): ReactivationLead => ({
   dripNextAt: r.drip_next_at ?? null,
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
 })
 
 const toSixMonth = (r: SixMonthRow): SixMonthLead => ({
@@ -279,6 +296,7 @@ const toSixMonth = (r: SixMonthRow): SixMonthLead => ({
   retouch: !!r.retouch, // MySQL boolean expr → 0/1; coerce to bool
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
 })
 
 const toRequalification = (r: RequalificationRow): RequalificationLead => ({
@@ -291,6 +309,7 @@ const toRequalification = (r: RequalificationRow): RequalificationLead => ({
   equipment: r.equipment ?? "—",
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
 })
 
 const toCallsDue = (r: CallNudgeRow): CallsDueLead => ({
@@ -306,6 +325,7 @@ const toCallsDue = (r: CallNudgeRow): CallsDueLead => ({
   whatsappNumber: r.whatsapp_number ?? undefined,
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
   salesAssignedName: r.sales_assigned_name ?? null,
   lastOutcome: r.last_outcome ?? null,
   lastOutcomeAt: r.last_outcome_at ?? null,
@@ -339,6 +359,7 @@ const toMeetingsDue = (r: MeetingDueRow): MeetingsDueLead => ({
   assignedSalesperson: r.assigned_salesperson,
   summaryUploaded: !!r.meeting_summary_url,
   flagged: !!r.flagged,
+  dnd: toDnd(r),
   stage: r.stage,
   cri: r.cri ?? null,
 })
@@ -448,6 +469,7 @@ const toSuggestion = (r: SuggestionRow): SuggestionLead => ({
   lastOutcomeAt: r.last_outcome_at ?? null,
   replied: toReplied(r),
   flagged: !!r.flagged,
+  dnd: toDnd(r),
 })
 
 export const fetchSuggestions = async (): Promise<SuggestionLead[]> => {

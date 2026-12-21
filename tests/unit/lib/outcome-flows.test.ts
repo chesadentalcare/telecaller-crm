@@ -140,3 +140,12 @@ describe("resolveFlow ↔ outcome consistency", () => {
     }
   })
 })
+
+describe("dnd outcome flow", () => {
+  it("resolves to a no-op flow with the predicted close hidden", () => {
+    const flow = resolveFlow("dnd", { readyNow: false, attemptNumber: 1 })
+    expect(flow?.key).toBe("dnd")
+    expect(flow?.guidedAction).toBe("none")
+    expect(flow?.predictedClose).toBe("hidden")
+  })
+})

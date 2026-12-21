@@ -57,6 +57,7 @@ export function RequalificationView({ onOpenLead }: RequalificationViewProps) {
                   equipment={lead.equipment}
                   replied={lead.replied}
                   flagged={lead.flagged}
+                  dnd={lead.dnd}
                   onOpen={onOpenLead}
                   meta={<span>{lead.reason} · requested {lead.requestedAgo}</span>}
                   badge={<Badge variant="outline" className="text-[10px]">timeline: {lead.timeline}</Badge>}

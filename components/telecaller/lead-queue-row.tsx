@@ -15,8 +15,9 @@ import type { ReactNode } from "react"
 import { MessageSquare, AlertTriangle, CalendarClock, MapPin, Flag } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import type { ReplyIndicator } from "@/lib/types/lead"
+import type { ReplyIndicator, LeadDnd } from "@/lib/types/lead"
 import { CriScoreBadge } from "./cri-score-badge"
+import { DndBadge, DndNotice } from "./dnd-badge"
 
 const INTENT_LABEL: Record<string, string> = {
   meeting: "wants a meeting",
@@ -50,6 +51,8 @@ export interface LeadQueueRowProps {
   /** Close-Readiness score (0–100). Renders the same colour-coded "Score" chip as the Active
       pipeline so a coordinator sees it right where they act (Calls / Meetings / Replies due). */
   cri?: number | null
+  /** DND — the doctor asked not to be called. Bold red badge + reason line (warning only). */
+  dnd?: LeadDnd | null
   /** Row actions (call, WhatsApp, menu). */
   actions?: ReactNode
   onOpen?: (id: string) => void
@@ -58,7 +61,7 @@ export interface LeadQueueRowProps {
 }
 
 export function LeadQueueRow({
-  id, name, phone, equipment, location, meta, badge, replied, urgent, flag, flagged, cri, actions, onOpen, className,
+  id, name, phone, equipment, location, meta, badge, replied, urgent, flag, flagged, cri, dnd, actions, onOpen, className,
 }: LeadQueueRowProps) {
   const initials =
     name.split(" ").filter(Boolean).slice(-2).map((n) => n[0]).join("").toUpperCase() || "#"
@@ -79,6 +82,7 @@ export function LeadQueueRow({
               {name}
             </button>
             <span className="font-mono text-xs text-primary">#{id}</span>
+            <DndBadge dnd={dnd} />
             {flagged && (
               <Badge className="gap-1 bg-amber-500/20 text-amber-700 border-amber-500/40 text-[10px] font-semibold">
                 <Flag className="size-3" />Flagged
@@ -128,6 +132,7 @@ export function LeadQueueRow({
             )}
           </div>
           {meta && <div className="text-xs text-muted-foreground">{meta}</div>}
+          <DndNotice dnd={dnd} className="mt-1" />
           {replied?.body && (
             <p className={cn(
               "text-xs italic rounded px-2 py-1 mt-1 max-w-md line-clamp-2",

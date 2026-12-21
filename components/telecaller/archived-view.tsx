@@ -136,6 +136,7 @@ export function ArchivedView({ onOpenLead }: { onOpenLead?: (id: string) => void
                 equipment={lead.equipment}
                 replied={lead.replied}
                 flagged={lead.flagged}
+                dnd={lead.dnd}
                 onOpen={onOpenLead}
                 meta={<span>Filed {lead.dormantDays} days ago · {lead.reason}</span>}
                 badge={

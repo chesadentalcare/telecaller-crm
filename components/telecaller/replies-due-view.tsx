@@ -58,6 +58,7 @@ export function RepliesDueView({ onOpenLead }: { onOpenLead: (id: string, action
                     location={[lead.city, lead.state].filter((v) => v && v !== "—").join(", ") || undefined}
                     replied={lead.replied}
                     flagged={lead.flagged}
+                    dnd={lead.dnd}
                     cri={lead.cri}
                     onOpen={() => toggle(lead.id)}
                     meta={

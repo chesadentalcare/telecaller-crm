@@ -20,6 +20,8 @@ export interface LeadSearchResult {
   stage: string
   last_outcome: string | null
   assigned_to: string | null
+  call_dnd?: 0 | 1 | boolean | null
+  call_dnd_note?: string | null
 }
 
 export const searchLeadsApi = (q: string): Promise<LeadSearchResult[]> =>

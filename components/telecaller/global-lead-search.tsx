@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Search, Loader2, X } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { DndBadge } from "./dnd-badge"
 import { cn } from "@/lib/utils"
 import { searchLeadsApi } from "@/lib/api/search"
 
@@ -105,7 +106,10 @@ export function GlobalLeadSearch({
                         {r.phone || "no phone"} · #{r.id}{r.city ? ` · ${r.city}` : ""}
                       </div>
                     </div>
-                    <Badge variant="outline" className="shrink-0 text-[10px]">{pretty(r.stage)}</Badge>
+                    <span className="flex shrink-0 items-center gap-1">
+                      {r.call_dnd ? <DndBadge dnd={{ at: null, by: null, note: r.call_dnd_note ?? null }} /> : null}
+                      <Badge variant="outline" className="text-[10px]">{pretty(r.stage)}</Badge>
+                    </span>
                   </button>
                 </li>
               ))}

@@ -65,6 +65,7 @@ export function SuggestionsView({ onOpenLead }: { onOpenLead?: (id: string) => v
                 location={[lead.city, lead.state].filter((v) => v && v !== "—").join(", ") || undefined}
                 replied={lead.replied}
                 flagged={lead.flagged}
+                dnd={lead.dnd}
                 urgent={lead.priority === "at_risk" ? { label: "At risk" } : undefined}
                 onOpen={onOpenLead}
                 meta={

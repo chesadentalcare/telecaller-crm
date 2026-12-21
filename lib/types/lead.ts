@@ -34,6 +34,13 @@ export interface DripProjection {
   stageLabel: string
 }
 
+// DND — the doctor asked not to be called. A warning label only (never blocks calling).
+export interface LeadDnd {
+  at: string | null
+  by: string | null
+  note: string | null
+}
+
 export interface LeadBase {
   id: string
   name: string
@@ -47,6 +54,8 @@ export interface LeadBase {
   // Close-Readiness Index — latest daily score (0..100), null until the lead has been scored.
   cri?: number | null
   salesAssignedName?: string | null
+  // DND label (null/undefined = not DND). Shown in every list the lead appears in.
+  dnd?: LeadDnd | null
 }
 
 // Pipeline tab — the active call queue

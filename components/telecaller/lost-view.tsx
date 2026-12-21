@@ -142,6 +142,7 @@ export function LostView({ onOpenLead }: { onOpenLead?: (id: string) => void }) 
                 }
                 replied={lead.replied}
                 flagged={lead.flagged}
+                dnd={lead.dnd}
                 onOpen={onOpenLead}
                 meta={
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">

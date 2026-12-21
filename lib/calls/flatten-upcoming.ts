@@ -48,6 +48,7 @@ export const OUTCOME_LABEL: Record<CallOutcome, string> = {
   call_back_requested: "Call back requested",
   engaged: "Engaged",
   replied: "Replied",
+  dnd: "DND",
 }
 
 // "Last: <outcome>" or "Fresh call" when the lead has never been called.

@@ -60,8 +60,32 @@ describe("callAttemptSchema", () => {
 
   it("accepts every enumerated outcome with a supplied date", () => {
     for (const outcome of CALL_OUTCOMES) {
-      const res = callAttemptSchema.safeParse({ outcome, predictedClosingDate: "2026-10-01" })
+      const res = callAttemptSchema.safeParse({
+        outcome,
+        predictedClosingDate: "2026-10-01",
+        // DND always needs a note (what the doctor said).
+        ...(outcome === "dnd" ? { notes: "Doctor asked not to be called" } : {}),
+      })
       expect(res.success).toBe(true)
     }
+  })
+
+  describe("dnd (doctor asked not to be called)", () => {
+    it("is an enumerated outcome", () => {
+      expect(CALL_OUTCOMES).toContain("dnd")
+    })
+
+    it("requires a note", () => {
+      const res = callAttemptSchema.safeParse({ outcome: "dnd", notes: "   " })
+      expect(res.success).toBe(false)
+      if (!res.success) {
+        expect(res.error.issues.some((i) => i.path[0] === "notes")).toBe(true)
+      }
+    })
+
+    it("does not require a predicted closing date", () => {
+      const res = callAttemptSchema.safeParse({ outcome: "dnd", notes: "Got angry, said don't call" })
+      expect(res.success).toBe(true)
+    })
   })
 })

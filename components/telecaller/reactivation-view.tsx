@@ -138,6 +138,7 @@ export function ReactivationView({ onOpenLead }: ReactivationViewProps) {
                   equipment={lead.equipment}
                   replied={lead.replied}
                   flagged={lead.flagged}
+                  dnd={lead.dnd}
                   onOpen={onOpenLead}
                   meta={
                     <span>

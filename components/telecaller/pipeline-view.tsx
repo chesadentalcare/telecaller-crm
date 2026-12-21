@@ -711,6 +711,7 @@ export function PipelineView({ onOpenLead }: PipelineViewProps = {}) {
                           .join(", ") || undefined}
                         replied={lead.replied}
                         flagged={lead.flagged}
+                        dnd={lead.dnd}
                         onOpen={onOpenLead}
                         urgent={
                           lead.lastOutcome ===

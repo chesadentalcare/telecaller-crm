@@ -173,6 +173,7 @@ export function NoResponseView({ onOpenLead }: { onOpenLead?: (id: string) => vo
                   equipment={lead.equipment}
                   replied={lead.replied}
                   flagged={lead.flagged}
+                  dnd={lead.dnd}
                   onOpen={onOpenLead}
                   meta={<span>Last attempt {lead.lastAttempt}</span>}
                   badge={<Badge variant="destructive" className="text-[10px]">{lead.attempts} attempts</Badge>}

@@ -35,6 +35,7 @@ const OUTCOME_OPTIONS: { value: string; label: string }[] = [
   { value: "not_interested", label: "Not Interested" },
   { value: "wrong_number", label: "Wrong Number" },
   { value: "replied", label: "Replied" },
+  { value: "dnd", label: "DND" },
 ]
 
 export function DueExportDialog({

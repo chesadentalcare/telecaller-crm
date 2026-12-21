@@ -121,6 +121,7 @@ export function IdleQueueView() {
                   equipment={lead.equipment}
                   replied={lead.replied}
                   flagged={lead.flagged}
+                  dnd={lead.dnd}
                   onOpen={openLead}
                   meta={<span>Last activity {lead.lastActivity}</span>}
                   badge={

@@ -322,6 +322,30 @@ export const OUTCOME_FLOWS: Record<string, OutcomeFlow> = {
     ],
     edges: [e("s", "a"), e("a", "b-ins"), e("b-ins", "b-wh"), e("b-wh", "t")],
   },
+
+  "dnd": {
+    key: "dnd",
+    outcome: "dnd",
+    title: "DND — doctor asked not to be called",
+    whatThisDoes: "Marks the lead DND (red warning everywhere) and counts as a response for today's call. Nothing else changes — the lead's calls keep coming in Calls Due as usual. Log this again on a later call if you decide not to call.",
+    guidedAction: "none",
+    mandatoryBeforeCommit: false,
+    predictedClose: "hidden",
+    thresholds: [
+      "A note is required — write what the doctor said",
+      "Counts as a response, never as a no-response (no archive, no drip change)",
+      "Calls keep coming — the card shows a red DND badge so you can decide",
+      "Anyone can remove DND from the lead page if the doctor asks to be called",
+    ],
+    nodes: [
+      n("s", "fe", "start", "DND"),
+      n("a", "fe", "api", "Log attempt (note required)"),
+      n("b-ins", "be", "be-effect", "Insert lead_attempts (dnd) + set lead DND label", { detail: "attempts.js" }),
+      n("b-route", "be", "be-effect", "Today's reminder done · flow unchanged", { detail: "routeOutcome.js → dnd", gated: "ROUTE_OUTCOMES" }),
+      n("t", "be", "terminal", "Next call still comes — shown as DND", { tone: "warning" }),
+    ],
+    edges: [e("s", "a"), e("a", "b-ins"), e("b-ins", "b-route"), e("b-route", "t")],
+  },
 }
 
 /**
@@ -343,6 +367,8 @@ export function resolveFlow(outcome: CallOutcome | "", ctx: OutcomeContext): Out
       return OUTCOME_FLOWS["wrong_number"]
     case "replied":
       return OUTCOME_FLOWS["replied"]
+    case "dnd":
+      return OUTCOME_FLOWS["dnd"]
     default:
       return null
   }
