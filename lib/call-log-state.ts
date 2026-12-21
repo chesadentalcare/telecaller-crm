@@ -15,7 +15,7 @@ import { CALL_OUTCOMES } from "@/lib/schemas/call-attempt"
 
 // Outcomes that mean a human was actually reached (no_response / wrong_number
 // are NOT contact).
-const REACHED_OUTCOMES: CallOutcome[] = ["engaged", "replied", "call_back_requested", "not_interested"]
+const REACHED_OUTCOMES: CallOutcome[] = ["engaged", "replied", "call_back_requested", "not_interested", "dnd"]
 
 export interface CallLogState {
   locked: boolean

@@ -75,6 +75,8 @@ import { SendRecoveryButton } from "./send-recovery-button"
 import { FollowUpListCard } from "./follow-up-list"
 import { ClosureCard } from "./closure-form"
 import { SalesLogTab } from "./sales-log-tab"
+import { DndNotice } from "./dnd-badge"
+import type { LeadDnd } from "@/lib/types/lead"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { repColor } from "@/lib/rep-color"
@@ -112,6 +114,7 @@ import { SalesUserOptions } from "./sales-user-options"
 import {
   useLogAttempt,
   useFlagLead,
+  useClearDnd,
   useEditAttempt,
   useZoomMeeting,
   usePhysicalMeeting,
@@ -172,6 +175,7 @@ type CallAttempt = {
     | "call_back_requested"
     | "engaged"
     | "replied"
+    | "dnd"
   notes?: string
   attemptedBy: string
   /** Set when this attempt was corrected after the fact (audit marker). */
@@ -269,6 +273,8 @@ type LeadDetail = {
   archived?: boolean
   archiveReason?: string
   whatsappOptedOut?: boolean
+  // DND — doctor asked not to be called (warning label only; calling is never blocked).
+  callDnd?: LeadDnd | null
   requalifyPending?: boolean
   requalifyReason?: string
   requalifyAt?: string
@@ -540,6 +546,9 @@ export function mapDetail(d: ApiLeadDetail): LeadDetail {
     archived: ext.stage === "archived" || !!ext.dormant_since,
     archiveReason: ext.archive_reason ?? undefined,
     whatsappOptedOut: !!ext.whatsapp_opted_out,
+    callDnd: ext.call_dnd
+      ? { at: ext.call_dnd_at ?? null, by: ext.call_dnd_by ?? null, note: ext.call_dnd_note ?? null }
+      : null,
     requalifyPending: !!ext.requalify_pending,
     requalifyReason: ext.requalify_reason ?? undefined,
     requalifyAt: ext.requalify_at ?? undefined,
@@ -823,6 +832,7 @@ function LeadDetailHeader({
 }) {
   const verifyPhone = useVerifyPhone(lead.id)
   const { mutate: flagLead } = useFlagLead()
+  const { mutate: clearDnd, isPending: clearingDnd } = useClearDnd(lead.id)
   const [editOpen, setEditOpen] = useState(false)
 
   const hasPhone = lead.phone !== "—"
@@ -912,6 +922,18 @@ function LeadDetailHeader({
                   </Badge>
                 )}
               </div>
+              <DndNotice dnd={lead.callDnd} className="mt-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-6 shrink-0 border-red-300 px-2 text-[11px] text-red-700 hover:bg-red-100"
+                  disabled={clearingDnd}
+                  onClick={() => clearDnd()}
+                >
+                  Remove DND
+                </Button>
+              </DndNotice>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -1313,6 +1335,7 @@ const OUTCOME_CONFIG: Record<CallOutcome, { label: string; color: string; icon: 
   call_back_requested: { label: "Call back requested", color: "text-warning",          icon: Clock },
   engaged:             { label: "Engaged",             color: "text-success",          icon: CheckCircle2 },
   replied:             { label: "Replied (WhatsApp)",  color: "text-success",          icon: MessageSquare },
+  dnd:                 { label: "DND — do not call",   color: "text-destructive",      icon: PhoneOff },
 }
 
 const NI_REASON_LABEL: Record<string, string> = {
@@ -1584,7 +1607,7 @@ export function CallsTab({
         // Amendment 2 (Theme 4): only send a predicted close when one was entered —
         // not-interested outcomes may omit it (the server no longer forces a date there).
         // Tag its provenance so a manual override survives the drip's auto re-projection.
-        ...(values.predictedClosingDate
+        ...(values.predictedClosingDate && values.outcome !== "dnd"
           ? { predicted_closing_date: values.predictedClosingDate, predicted_close_source: closeSourceFor(values.predictedClosingDate) }
           : {}),
         ...(values.outcome === "engaged" ? { ready_now: readyNow } : {}),
@@ -1867,7 +1890,7 @@ export function CallsTab({
                 EXCEPT "not interested". For not-interested it is hidden entirely on the
                 genuine-no / already-purchased reasons, and OPTIONAL on timing/budget
                 (the only path that may carry a non-forced date). Pushed to SAP on submit. */}
-            {(outcome !== "not_interested" || niReason === "timing_budget") && (
+            {outcome !== "dnd" && (outcome !== "not_interested" || niReason === "timing_budget") && (
               <Controller
                 control={control}
                 name="predictedClosingDate"
@@ -1942,12 +1965,19 @@ export function CallsTab({
               name="notes"
               render={({ field }) => (
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Notes (optional)</Label>
+                  <Label className="text-xs">
+                    {outcome === "dnd"
+                      ? <>What did the doctor say? <span className="text-destructive">*</span></>
+                      : "Notes (optional)"}
+                  </Label>
                   <Textarea
                     {...field}
-                    placeholder="Discussion notes, follow-up time, key points..."
+                    placeholder={outcome === "dnd"
+                      ? "e.g. Doctor got angry, asked not to be called again"
+                      : "Discussion notes, follow-up time, key points..."}
                     rows={3}
                   />
+                  {errors.notes && <p className="text-[11px] text-destructive">{errors.notes.message}</p>}
                 </div>
               )}
             />

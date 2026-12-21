@@ -9,6 +9,9 @@ export const CALL_OUTCOMES = [
   "call_back_requested",
   "engaged",
   "replied",
+  // DND — the doctor asked not to be called. A valid response (logged with or
+  // without actually calling); never a no-response.
+  "dnd",
 ] as const
 
 export type CallOutcome = (typeof CALL_OUTCOMES)[number]
@@ -29,7 +32,14 @@ export const callAttemptSchema = z
     notes: z.string().optional().default(""),
   })
   .superRefine((val, ctx) => {
-    if (val.outcome !== "not_interested" && !val.predictedClosingDate) {
+    if (val.outcome === "dnd" && !val.notes?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["notes"],
+        message: "Write what the doctor said (required for DND)",
+      })
+    }
+    if (val.outcome !== "not_interested" && val.outcome !== "dnd" && !val.predictedClosingDate) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["predictedClosingDate"],

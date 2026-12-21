@@ -139,6 +139,7 @@ export function DripCompletedView({ onOpenLead }: { onOpenLead?: (id: string) =>
                     equipment={lead.equipment}
                     replied={lead.replied}
                     flagged={lead.flagged}
+                    dnd={lead.dnd}
                     onOpen={onOpenLead}
                     meta={<span>Completed {lead.completedDays} days ago · {lead.reason}</span>}
                     badge={

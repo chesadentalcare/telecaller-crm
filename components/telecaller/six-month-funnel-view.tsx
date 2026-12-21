@@ -64,6 +64,7 @@ export function SixMonthFunnelView({ onOpenLead }: SixMonthFunnelViewProps) {
                 equipment={lead.equipment}
                 replied={lead.replied}
                 flagged={lead.flagged}
+                dnd={lead.dnd}
                 onOpen={onOpenLead}
                 meta={
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">

@@ -504,6 +504,19 @@ export function useUnarchiveToNoResponse(id: string | number) {
   })
 }
 
+// DND — remove the "do not call" label from a lead (any role).
+export function useClearDnd(id: string | number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => leadsApi.clearDnd(id),
+    onSuccess: () => {
+      invalidateAllLeads(qc)
+      toast.success("DND removed — calls will show normally")
+    },
+    onError: toastError("Failed to remove DND"),
+  })
+}
+
 export function useAssumeOwnership(id: string | number) {
   const qc = useQueryClient()
   return useMutation({

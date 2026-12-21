@@ -40,6 +40,7 @@ export function DormantQueueView({ onOpenLead }: { onOpenLead?: (id: string) => 
                 equipment={lead.equipment}
                 replied={lead.replied}
                 flagged={lead.flagged}
+                dnd={lead.dnd}
                 onOpen={onOpenLead}
                 meta={lead.reason}
                 badge={

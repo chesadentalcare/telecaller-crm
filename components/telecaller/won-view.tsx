@@ -237,6 +237,7 @@ export function WonView({ onOpenLead }: { onOpenLead?: (id: string) => void }) {
                   equipment={lead.equipment}
                   replied={lead.replied}
                   flagged={lead.flagged}
+                  dnd={lead.dnd}
                   onOpen={onOpenLead}
                   meta={
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">

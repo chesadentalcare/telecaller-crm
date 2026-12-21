@@ -29,7 +29,7 @@ describe("callLogState", () => {
     expect(state.allowed).toEqual([])
   })
 
-  it.each(["engaged", "replied", "call_back_requested", "not_interested"] as const)(
+  it.each(["engaged", "replied", "call_back_requested", "not_interested", "dnd"] as const)(
     "drops wrong_number from options once reached via %s",
     (outcome) => {
       const state = callLogState([outcome])

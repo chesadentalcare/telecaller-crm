@@ -176,6 +176,7 @@ export function CallsDueView({ onOpenLead }: CallsDueViewProps) {
           location={[lead.city, lead.state].filter((v) => v && v !== "—").join(", ") || undefined}
           replied={lead.replied}
           flagged={lead.flagged}
+          dnd={lead.dnd}
           cri={lead.cri}
           className={rowClass}
           onOpen={() => toggle(lead.id)}
@@ -246,7 +247,14 @@ export function CallsDueView({ onOpenLead }: CallsDueViewProps) {
           actions={
             <div className="flex flex-wrap items-center gap-1.5">
               {tel.length >= 10 ? (
-                <Button asChild size="sm" className="gap-1.5"><a href={`tel:${tel}`}><PhoneCall className="size-3.5" />{lead.reason === "post_meeting" ? "Call doctor" : "Call"}</a></Button>
+                <Button
+                  asChild
+                  size="sm"
+                  className={`gap-1.5${lead.dnd ? " bg-red-600 font-bold text-white hover:bg-red-700" : ""}`}
+                  title={lead.dnd ? "DND — the doctor asked not to be called. Call only if needed, or log “DND” without calling." : undefined}
+                >
+                  <a href={`tel:${tel}`}><PhoneCall className="size-3.5" />{lead.dnd ? "DND · Call anyway" : lead.reason === "post_meeting" ? "Call doctor" : "Call"}</a>
+                </Button>
               ) : (
                 <Button size="sm" disabled className="gap-1.5"><PhoneCall className="size-3.5" />No number</Button>
               )}

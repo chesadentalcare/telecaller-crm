@@ -244,6 +244,11 @@ export interface LeadExtensionRow {
   archive_reason: string | null
   // Phase 6 — routing/lifecycle columns (backend SELECT * already returns them)
   whatsapp_opted_out: 0 | 1
+  // DND — doctor asked not to be called (warning label only).
+  call_dnd?: 0 | 1 | null
+  call_dnd_at?: string | null
+  call_dnd_by?: string | null
+  call_dnd_note?: string | null
   requalify_pending: 0 | 1
   requalify_reason: string | null
   requalify_at: string | null
@@ -1396,6 +1401,15 @@ export const leadsApi = {
     unwrap(
       api.post<Envelope<{ opportunityDocEntry: number }>>(
         endpoints.leadUnarchiveNoResponse(String(id)),
+        {},
+      ),
+    ),
+
+  // DND — remove the "do not call" label (anyone may). Past DND call logs stay as history.
+  clearDnd: (id: number | string) =>
+    unwrap(
+      api.post<Envelope<{ id: number; call_dnd: false; clearedBy: string }>>(
+        endpoints.leadClearDnd(String(id)),
         {},
       ),
     ),

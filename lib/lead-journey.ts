@@ -96,6 +96,7 @@ function outcomeStep(outcome: string, reason: string | null): { title: string; t
   switch (outcome) {
     case "engaged": return { title: "Call — engaged", tone: "good" }
     case "replied": return { title: "Call — replied", tone: "good" }
+    case "dnd": return { title: "Call — DND (do not call)", tone: "bad" }
     case "call_back_requested": return { title: "Call — callback asked", tone: "neutral" }
     case "no_response": return { title: "Call — no response", tone: "warn" }
     case "wrong_number": return { title: "Call — wrong number", tone: "bad" }
