@@ -3498,13 +3498,36 @@ export function DripTab({ lead }: { lead: LeadDetail }) {
               {/* Issue 4 — predicted closure, recomputed at every stage. */}
               {lead.dripProjection && (
                 <div className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 space-y-0.5">
-                  <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                    <Calendar className="size-4" />
-                    Projected closing date: {new Date(lead.dripProjection.projectedCompletionAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Currently at stage {lead.dripProjection.stageIndex + 1} of {lead.dripProjection.totalStages} — {lead.dripProjection.stageLabel}. The predicted date updates as each stage sends.
-                  </p>
+                  {(() => {
+                    const fmt = (d: string | Date) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+                    const dripEnd = fmt(lead.dripProjection.projectedCompletionAt)
+                    const stage = `Currently at stage ${lead.dripProjection.stageIndex + 1} of ${lead.dripProjection.totalStages} — ${lead.dripProjection.stageLabel}.`
+                    // A date from a conversation with the doctor drives the track; show it as
+                    // the closing date, and the track's own end as when the messages finish.
+                    const doctorDate = lead.predictedClosingDate
+                      && (lead.predictedCloseSource === "manual" || lead.predictedCloseSource === "drip_confirmed")
+                    return doctorDate ? (
+                      <>
+                        <div className="flex items-center gap-2 text-sm font-medium text-primary">
+                          <Calendar className="size-4" />
+                          Closing date (from the doctor): {fmt(lead.predictedClosingDate as string)}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {stage} Drip messages finish around {dripEnd}. The track follows the closing date.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2 text-sm font-medium text-primary">
+                          <Calendar className="size-4" />
+                          Projected closing date: {dripEnd}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {stage} The predicted date updates as each stage sends.
+                        </p>
+                      </>
+                    )
+                  })()}
                 </div>
               )}
 
