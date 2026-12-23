@@ -49,13 +49,17 @@ interface TrackField {
   requalifyPending?: boolean | null
 }
 
-// A re-qualified ("second round") lead is bucketed on its own — NOT under its now-stale
-// drip track nor "Not in drip" — so the pipeline stops mislabelling it as 1-Month.
-export function trackBucket(l: TrackField): DripTrack | "none" | "second-round" {
-  if (l.requalifyPending) return "second-round"
-  if (l.dripTrack) return l.dripTrack
-  return "none"
+// The track tabs follow the LIVE drip track only: a lead is under "1-Month" exactly when it
+// is on the active 1-month drip (the pipeline query joins active drips only, so the track is
+// never stale). "Second round" is an extra view on top: a re-qualified lead also shows under
+// the track it is on (e.g. timing/budget leads on the 6-month drip), and under "Not in drip"
+// when it has no active drip.
+export function trackBucket(l: TrackField): DripTrack | "none" {
+  return l.dripTrack ?? "none"
 }
+
+const inTrackTab = (l: TrackField, tab: Exclude<TrackFilter, "all">): boolean =>
+  tab === "second-round" ? !!l.requalifyPending : trackBucket(l) === tab
 
 export function inCloseRange(
   projectedClose: Date | null | undefined,
@@ -85,7 +89,7 @@ export function applyModalFilters<T extends ModalFields>(
 }
 
 export function countTracks(leads: TrackField[]): TrackCounts {
-  const by = (b: DripTrack | "none" | "second-round") => leads.filter((l) => trackBucket(l) === b).length
+  const by = (b: Exclude<TrackFilter, "all">) => leads.filter((l) => inTrackTab(l, b)).length
   return {
     "1-month": by("1-month"),
     "3-month": by("3-month"),
@@ -100,5 +104,5 @@ export function applyTrackFilter<T extends TrackField>(
   trackFilter: TrackFilter,
 ): T[] {
   if (trackFilter === "all") return leads
-  return leads.filter((l) => trackBucket(l) === trackFilter)
+  return leads.filter((l) => inTrackTab(l, trackFilter))
 }

@@ -199,8 +199,13 @@ Follow-up    scheduled    Follow-up    4× then      to re-open
           WhatsApp reminders <b>stop</b>. <b>Any update the rep makes pauses reminders for 48h</b>; <b>Won / Lost / Returned</b> stops
           them for good. Full schedule in the <b>&ldquo;Sales Handover&rdquo;</b> tab.
         </div>
-        <p><b>Buying later</b> → pick <b>when they plan to buy</b> (Within a month / 1–3 months / 6+ months). That decides
-          which <b>drip track</b> the lead goes on (see the Drip Engine tab). <b>Always set it</b> for an interested-but-later lead.</p>
+        <p><b>Buying later</b> → pick <b>when they plan to buy</b> (Within a month / 1–3 months / 6+ months) and enter the
+          <b> closing date</b> the doctor tells you. <b>The closing date decides the drip track</b> (≤30 days → 1-Month,
+          31–90 → 3-Month, more than 90 → 6-Month), and the track keeps adjusting by itself as the date gets closer. Full
+          details in <b>Drip Engine → &ldquo;Dynamic track&rdquo;</b>. <b>Always set the date</b> for an interested-but-later lead.</p>
+        <p className="rounded-md bg-amber-500/10 p-2 text-foreground/80">🗓 <b>Typed the wrong year?</b> If the closing date is
+          already past or more than a year away, the app asks you to confirm and suggests the date you probably meant
+          (e.g. &ldquo;Did you mean 10 Mar 2027?&rdquo;). Press <b>Cancel</b> to fix it, <b>OK</b> only if the doctor really said that date.</p>
       </Section>
 
       <Section n="5" title="Not interested — pick the reason" icon={XCircle}>
@@ -404,12 +409,13 @@ function DripEngineGuide() {
           </table>
         </div>
         <p className="rounded-md bg-amber-500/10 p-2 text-foreground/80">If a lead already had an older plan, entering a new one <b>replaces</b> it (the old one is filed in history). Logging a fresh call outcome later also cancels the current drip and re-routes the lead.</p>
+        <p className="rounded-md bg-violet-500/10 p-2 text-foreground/80">🔀 <b>If the doctor gave a closing date</b> on the Interested call, the <b>date</b> picks the track and the starting message instead of the timeline answer, and the track keeps following the date afterwards. See <b>section 8 — Dynamic track</b>.</p>
       </Section>
 
       <Section n="4" title="What happens at each touch" icon={Send}>
         <ul className="ml-4 list-disc space-y-1.5">
           <li><b>☎ Call touch</b> → a reminder call appears in your <b>Calls Due</b> (morning or evening slot), assigned to the lead&rsquo;s owner. You make the call; the engine has done its job by reminding you.</li>
-          <li><b>💬 WhatsApp touch</b> → the engine sends the approved template itself. It is <b>de-duplicated</b>, so the same touch can never send twice.</li>
+          <li><b>💬 WhatsApp touch</b> → the engine sends the approved template itself. It is <b>de-duplicated</b>, so the same touch can never send twice, and a doctor never gets the <b>same message twice</b> in 6 months, even after switching tracks (that touch is skipped).</li>
           <li><b>Template not approved yet?</b> The engine <b>waits</b> on that touch (it does not skip ahead) until the template is live in Meta.</li>
           <li><b>Send keeps failing?</b> After <b>5 tries</b> the lead is <b>parked</b> for a human to look at, instead of looping forever.</li>
         </ul>
@@ -519,18 +525,91 @@ Day 715  ☎  24-month replacement re-open call
 
   Lead is won / lost / closed     ──►  removed from the drip
   Doctor sends STOP / opts out    ──►  removed from all messaging
-  Track FINISHES                  ──►  parked as dormant (Long-cycle)
+  Track FINISHES                  ──►  waits in "Drip Completed" for
+                                        Approve (→ Archived) or
+                                        Reject (→ Re-qualify, 2nd round)
+                                        No decision in 48h ──► Re-qualify
+                                        automatically
                                         …EXCEPT 24-Month, which loops back
                                         to a fresh start for the re-buy
   You log a NEW call outcome      ──►  old drip cancelled, lead re-routed
 
   A doctor's REPLY does NOT stop the drip — it keeps running.
   (Even an automated "thanks for contacting us" won't stop it.)`}</Chart>
+        <p className="rounded-md bg-amber-500/10 p-2 text-foreground/80">⏱ <b>Drip finished with no outcome?</b> The lead waits in <b>Pipeline → Drip Completed</b>. A manager can <b>Approve</b> (move to Archived) or <b>Reject</b> (send it to Re-qualify for a second round, with a call in your Calls Due). If <b>nobody decides within 48 hours</b>, the system <b>rejects it automatically</b> — same as pressing Reject — so no lead is left waiting. Each row shows the countdown, e.g. &ldquo;Auto re-qualify in 31h&rdquo;.</p>
         <p className="rounded-md bg-emerald-500/10 p-2 text-foreground/80">✅ <b>A reply never stops a drip.</b> Whatever the doctor sends — even an automated &ldquo;thank you for contacting the clinic&rdquo; — the plan <b>keeps running</b>; the reply is still captured and pinged to you to act on. A drip stops <b>only</b> on <b>won / lost</b>, <b>STOP</b>, or the <b>schedule finishing</b>.</p>
         <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
           <div className="text-sm font-semibold text-foreground">A meeting was booked (physical or Zoom)?</div>
           <p className="mt-1">The doctor still runs their <b>buy-timeline track</b> (1-Month / 3-Month / 6-Month+ — the exact schedules shown above) so sales can keep the deal warm — and it <b>starts straight into WhatsApp</b> (the opening &ldquo;call the doctor&rdquo; reminder is skipped, since the lead is already with sales).</p>
         </div>
+      </Section>
+
+      <Section n="8" title="Dynamic track — the closing date decides the track" icon={Route}>
+        <p>The <b>predicted closing date</b> the doctor gives you decides which track the lead is on. The system counts
+          <b> days left = closing date − today</b> and keeps the lead on the matching track, <b>every day</b>, by itself.</p>
+        <Chart>{`DAYS LEFT  =  closing date  −  today
+
+   more than 90 days   ──►  6-Month track   (gentle, weeks apart)
+   31 – 90 days        ──►  3-Month track   (steady, every few days)
+   30 days or less     ──►  1-Month track   (fast, calls + WhatsApp)
+   date already passed ──►  1-Month track
+
+   As the date gets closer the lead moves down by itself:
+   6-Month ──(90 days left)──► 3-Month ──(30 days left)──► 1-Month`}</Chart>
+
+        <p className="font-medium text-foreground">When the track changes</p>
+        <ul className="ml-4 list-disc space-y-1">
+          <li><b>Every night at midnight</b> — the system checks every lead. When days left crosses <b>90</b> it moves
+            6-Month → 3-Month; when it crosses <b>30</b> it moves to 1-Month. No call is needed.</li>
+          <li><b>When you talk to the doctor</b> — on an <b>Interested</b> call (or qualification) the date you enter is
+            checked straight away. A <b>later</b> date can move the lead to a <b>longer</b> track too
+            (e.g. 1-Month → 3-Month if the doctor now says 2 months).</li>
+          <li><b>Other outcomes</b> (no response, call back, not interested…) save the date but <b>never move</b> the track.</li>
+          <li>The date the <b>system estimates</b> by itself never moves a lead — only a date from a real conversation does.</li>
+        </ul>
+
+        <p className="font-medium text-foreground">Where the lead lands on the new track</p>
+        <ul className="ml-4 list-disc space-y-1">
+          <li><b>3-Month / 6-Month:</b> the lead gets the message that is scheduled for <b>that many days before closing</b>,
+            so the last messages land around the closing date. Example: 60 days left on 3-Month → it continues from the
+            message meant for 60 days before closing.</li>
+          <li><b>1-Month:</b> always starts from the <b>beginning</b> (never jumps straight to the closing messages). If the
+            date is more than ~17 days away, the messages are <b>spread out</b> so the last one lands on the closing date.</li>
+          <li>If you are <b>on the call right now</b>, a reminder call at the start is skipped — you just spoke to them.</li>
+          <li>Any WhatsApp the doctor <b>already got</b> is skipped — no repeats.</li>
+          <li>Old reminder calls from the previous track are <b>removed</b> from Calls Due.</li>
+        </ul>
+
+        <p className="font-medium text-foreground">Examples</p>
+        <Chart>{`Doctor says "about 4 months"  (date = 120 days away)
+   today ............ 6-Month track
+   30 days later .... 90 days left  ──► moves to 3-Month (auto)
+   90 days later .... 30 days left  ──► moves to 1-Month (auto)
+   on the date ...... last 1-Month message ("pausing your enquiry")
+
+3-Month lead, doctor now says "in 20 days" on an Interested call
+   straight away .... moves to 1-Month, starts from the beginning
+
+1-Month lead, doctor now says "in 2 months" on an Interested call
+   straight away .... moves to 3-Month at the message for 60 days left
+   30 days later .... moves back to 1-Month (auto) for the final month`}</Chart>
+
+        <p className="font-medium text-foreground">Leads that never move</p>
+        <ul className="ml-4 list-disc space-y-1">
+          <li><b>Existing customers</b> (24-Month, bought from us).</li>
+          <li>Leads with a <b>meeting booked</b>, <b>with sales</b> or <b>quotation sent</b>.</li>
+          <li><b>Dormant</b>, <b>won</b>, <b>lost</b> or <b>archived</b> leads.</li>
+          <li>&ldquo;Not interested — <b>timing/budget</b>&rdquo; leads keep their <b>6-month minimum</b>; the nightly check does not shorten them (an Interested call with a new date still can).</li>
+        </ul>
+
+        <p className="font-medium text-foreground">How to see what happened</p>
+        <ul className="ml-4 list-disc space-y-1">
+          <li><b>A message after saving</b> — e.g. &ldquo;Drip moved to the 3-month track&rdquo;.</li>
+          <li><b>Journey tab</b> — a step for every move: &ldquo;Drip moved 6-month → 3-month (date getting closer)&rdquo; with the closing date, days left, how far the old track got and where it continues.</li>
+          <li><b>Drip tab</b> — a <b>&ldquo;Moved from …&rdquo;</b> badge, a <b>Track history</b> panel (each old track with the messages that went out and their dates, each move with when / why / who, and what goes next), and a <b>&ldquo;Joined this track here&rdquo;</b> line in the sequence.</li>
+          <li><b>Pipeline / Active drips</b> — the 1-Month / 3-Month / 6-Month tabs always show the track the lead is on <b>right now</b>.</li>
+        </ul>
+        <p className="rounded-md bg-primary/5 p-2 text-foreground/80"><b>Your job:</b> ask the doctor for a realistic closing date on every Interested call and enter it carefully. The system does the rest.</p>
       </Section>
     </div>
   )

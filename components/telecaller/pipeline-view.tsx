@@ -626,6 +626,7 @@ export function PipelineView({ onOpenLead }: PipelineViewProps = {}) {
                 <TabsTrigger
                   value="second-round"
                   className="text-xs px-3 h-6"
+                  title="Re-qualified leads. They also appear under the drip track they are on."
                 >
                   Second round ({trackCounts["second-round"]})
                 </TabsTrigger>

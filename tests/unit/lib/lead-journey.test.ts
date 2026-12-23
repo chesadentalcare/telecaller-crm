@@ -320,3 +320,25 @@ describe("buildLeadJourney — whatsapp & meetings mapping", () => {
     expect(m.tone).toBe("warn")
   })
 })
+
+describe("buildLeadJourney — drip track switches by date", () => {
+  it("shows each switch with the closing date and days left", () => {
+    const detail = {
+      ...makeDetail(),
+      dripRetracks: [
+        { fromTrack: "6_plus_month", toTrack: "3_month", fromIndex: 5, toIndex: 0, daysLeft: 90,
+          predictedDate: "2026-12-04", trigger: "daily", changedBy: "system", at: "2026-09-05T03:00:00.000Z" },
+        { fromTrack: "3_month", toTrack: "1_month", fromIndex: 2, toIndex: 1, daysLeft: 20,
+          predictedDate: "2026-09-26", trigger: "engaged", changedBy: "asha", at: "2026-09-06T10:00:00.000Z" },
+      ],
+    } as LeadDetail
+    const steps = buildLeadJourney(detail).steps.filter((s) => s.key.startsWith("drip-retrack"))
+    expect(steps.map((s) => s.title)).toEqual([
+      "Drip moved 6-month → 3-month (date getting closer)",
+      "Drip moved 3-month → 1-month (engaged call)",
+    ])
+    expect(steps[0].actor).toBe("system")
+    expect(steps[1].actor).toBe("rep")
+    expect(steps[1].detail).toBe("closing date 26 Sep 2026 · 20 days left · 3-month had reached #2 · continues at #2")
+  })
+})

@@ -152,7 +152,8 @@ const toDrip = (r: DripQueueRow): DripLead => {
     id: String(r.id),
     name: r.customer_name || placeholderName(r.id),
     phone: r.phone || placeholderPhone,
-    track: trackBackToFront(r.track),
+    // Keep 24-month (existing customers) on its own: trackBackToFront would file it as 6-month.
+    track: r.track === "24_month" ? "24-month" : trackBackToFront(r.track),
     nextMessageIn,
     lastEngagement: r.last_engagement ? new Date(r.last_engagement) : new Date(0),
     messagesSent: r.messages_sent,
@@ -214,6 +215,8 @@ const toDripCompleted = (r: DripCompletedRow): DripCompletedLead => ({
   phone: r.phone || placeholderPhone,
   equipment: r.equipment ?? "—",
   completedDays: r.completed_days,
+  completedAt: r.completed_at ? new Date(r.completed_at) : null,
+  autoRejectAt: r.auto_reject_at ? new Date(r.auto_reject_at) : null,
   reason: r.reason ?? "Drip track completed",
   dripTrack: r.drip_track ? trackBackToFront(r.drip_track) : null,
   replied: toReplied(r),
