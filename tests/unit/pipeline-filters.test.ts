@@ -147,19 +147,21 @@ describe("countTracks", () => {
     expect(countTracks(set)).toEqual({ "1-month": 2, "3-month": 1, "6-month": 1, none: 1, "second-round": 0 })
   })
 
-  it("the buckets partition the list (counts sum to length)", () => {
+  it("the track tabs partition the list (track + not-in-drip counts sum to length)", () => {
     const c = countTracks(set)
-    expect(c["1-month"] + c["3-month"] + c["6-month"] + c.none + c["second-round"]).toBe(set.length)
+    expect(c["1-month"] + c["3-month"] + c["6-month"] + c.none).toBe(set.length)
   })
 
-  it("a re-qualified lead buckets as second-round, not its stale drip track", () => {
+  it("a re-qualified lead shows under its live drip track AND under second round", () => {
     const requal = [
-      lead({ dripTrack: "1-month", requalifyPending: true }),
+      lead({ dripTrack: "6-month", requalifyPending: true }), // timing/budget → 6-month drip
       lead({ dripTrack: "1-month" }),
+      lead({ requalifyPending: true }), // no active drip
     ]
-    expect(countTracks(requal)).toEqual({ "1-month": 1, "3-month": 0, "6-month": 0, none: 0, "second-round": 1 })
-    expect(applyTrackFilter(requal, "second-round")).toHaveLength(1)
-    expect(applyTrackFilter(requal, "1-month")).toHaveLength(1)
+    expect(countTracks(requal)).toEqual({ "1-month": 1, "3-month": 0, "6-month": 1, none: 1, "second-round": 2 })
+    expect(applyTrackFilter(requal, "6-month")).toHaveLength(1)
+    expect(applyTrackFilter(requal, "second-round")).toHaveLength(2)
+    expect(applyTrackFilter(requal, "none")).toHaveLength(1)
   })
 })
 

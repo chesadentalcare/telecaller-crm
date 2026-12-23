@@ -32,6 +32,7 @@ import { usePhysicalMeeting, useZoomMeeting, useLogAttempt, useSendBrochure } fr
 import { useSalesUsers } from "@/hooks/use-leads"
 import { SalesUserOptions } from "./sales-user-options"
 import { ApiError } from "@/lib/api/client"
+import { retrackMessage } from "@/lib/drip-retrack"
 
 export interface EngagedCallValues {
   predictedClosingDate: string
@@ -77,13 +78,15 @@ export function MeetingChooserDialog({
   const { mutateAsync: logAttempt } = useLogAttempt(leadId)
 
   const logEngaged = async () => {
-    await logAttempt({
+    const res = await logAttempt({
       outcome: "engaged",
       ready_now: true,
       ...(callValues.predictedClosingDate ? { predicted_closing_date: callValues.predictedClosingDate } : {}),
       ...(callValues.predictedCloseSource ? { predicted_close_source: callValues.predictedCloseSource } : {}),
       notes: callValues.notes,
     })
+    const movedMsg = retrackMessage(res?.retrack)
+    if (movedMsg) toast.info(movedMsg)
   }
 
   const finish = () => {

@@ -1,5 +1,6 @@
 "use client"
 
+import { retrackMessage } from "@/lib/drip-retrack"
 import { useState } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -101,6 +102,8 @@ export function RapidQualificationForm({ lead, leadId, defaults, requalify, onQu
     }
     try {
       const res = await qualify(values)
+      const movedMsg = retrackMessage(res?.retrack)
+      if (movedMsg) toast.info(movedMsg)
       if (res?.sapSynced === false) {
         toast.warning("Qualification saved, but the SAP sync failed — it will need a re-sync.")
       }

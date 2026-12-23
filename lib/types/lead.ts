@@ -101,7 +101,8 @@ export interface PipelineLead extends LeadBase {
 export interface DripLead extends LeadBase {
   city?: string | null
   state?: string | null
-  track: DripTrack
+  // "24-month" = existing customers (bought from us) on the long re-touch track.
+  track: DripTrack | "24-month"
   nextMessageIn: number   // seconds until next scheduled message
   lastEngagement: Date
   messagesSent: number
@@ -143,6 +144,10 @@ export interface DormantLead extends LeadBase {
 // Drip-completed leads parked for manager/admin approval before Archived.
 export interface DripCompletedLead extends LeadBase {
   completedDays: number
+  // When the drip finished, and when it goes to Re-qualify automatically if nobody
+  // presses Approve / Reject (null = automatic reject off / older backend).
+  completedAt?: Date | null
+  autoRejectAt?: Date | null
   reason: string
   equipment: string
   dripTrack?: DripTrack | null

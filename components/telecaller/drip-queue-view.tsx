@@ -30,7 +30,7 @@ import {
 import { useDripLeads, usePendingFollowUps } from "@/hooks/use-leads"
 import { useExitDrip } from "@/hooks/use-lead-mutations"
 import { ApiError } from "@/lib/api/client"
-import type { DripLead, DripTrack } from "@/lib/types/lead"
+import type { DripLead } from "@/lib/types/lead"
 
 // wa.me wants a country-coded number with no punctuation; strip everything but
 // digits and prefix the India dial code when the number isn't already coded.
@@ -59,13 +59,14 @@ function getTrackConfig(track: string) {
     case "1-month": return { label: "1 Month", className: "bg-chart-2/10 text-chart-2 border-chart-2/20" }
     case "3-month": return { label: "3 Month", className: "bg-primary/10 text-primary border-primary/20" }
     case "6-month": return { label: "6 Month", className: "bg-chart-4/10 text-chart-4 border-chart-4/20" }
+    case "24-month": return { label: "24 Month · customer", className: "bg-muted text-muted-foreground border-border" }
     default:        return { label: track,    className: "bg-muted text-muted-foreground" }
   }
 }
 
 export function DripQueueView({ onOpenLead }: { onOpenLead?: (id: string) => void }) {
   const { data, isLoading } = useDripLeads()
-  const [activeTab, setActiveTab] = useState<"all" | DripTrack>("all")
+  const [activeTab, setActiveTab] = useState<"all" | DripLead["track"]>("all")
   const [repliedOnly, setRepliedOnly] = useState(false)
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
   const toggle = (id: string) =>
@@ -86,11 +87,13 @@ export function DripQueueView({ onOpenLead }: { onOpenLead?: (id: string) => voi
     () => (repliedOnly ? trackFiltered.filter(isAwaitingReply) : trackFiltered),
     [trackFiltered, repliedOnly],
   )
-  const trackCounts = useMemo<Record<DripTrack, number>>(
+  // Each tab counts only leads whose live drip track is exactly that track.
+  const trackCounts = useMemo<Record<DripLead["track"], number>>(
     () => ({
       "1-month": leads.filter((l) => l.track === "1-month").length,
       "3-month": leads.filter((l) => l.track === "3-month").length,
       "6-month": leads.filter((l) => l.track === "6-month").length,
+      "24-month": leads.filter((l) => l.track === "24-month").length,
     }),
     [leads],
   )
@@ -117,10 +120,13 @@ export function DripQueueView({ onOpenLead }: { onOpenLead?: (id: string) => voi
             <div className="flex items-center gap-2">
               <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
                 <TabsList className="h-8 bg-muted/50">
-                  <TabsTrigger value="all" className="text-xs px-3 h-6">All</TabsTrigger>
-                  <TabsTrigger value="1-month" className="text-xs px-3 h-6">1-Month</TabsTrigger>
-                  <TabsTrigger value="3-month" className="text-xs px-3 h-6">3-Month</TabsTrigger>
-                  <TabsTrigger value="6-month" className="text-xs px-3 h-6">6-Month</TabsTrigger>
+                  <TabsTrigger value="all" className="text-xs px-3 h-6">All ({leads.length})</TabsTrigger>
+                  <TabsTrigger value="1-month" className="text-xs px-3 h-6">1-Month ({trackCounts["1-month"]})</TabsTrigger>
+                  <TabsTrigger value="3-month" className="text-xs px-3 h-6">3-Month ({trackCounts["3-month"]})</TabsTrigger>
+                  <TabsTrigger value="6-month" className="text-xs px-3 h-6">6-Month ({trackCounts["6-month"]})</TabsTrigger>
+                  {trackCounts["24-month"] > 0 && (
+                    <TabsTrigger value="24-month" className="text-xs px-3 h-6">Existing customers ({trackCounts["24-month"]})</TabsTrigger>
+                  )}
                 </TabsList>
               </Tabs>
               <RepliesFilterToggle count={repliedCount} active={repliedOnly} onToggle={() => setRepliedOnly((v) => !v)} />

@@ -11,6 +11,7 @@ import { ViewSkeleton } from "./view-skeleton"
 import { LeadQueueRow } from "./lead-queue-row"
 import { useDripCompletedLeads } from "@/hooks/use-leads"
 import { useApproveArchive, useRejectArchive } from "@/hooks/use-lead-mutations"
+import { autoRejectCountdown, DRIP_COMPLETED_AUTO_REJECT_HOURS } from "@/lib/drip-completed"
 import { useRole } from "@/hooks/use-role"
 import type { DripTrack } from "@/lib/types/lead"
 
@@ -88,7 +89,8 @@ export function DripCompletedView({ onOpenLead }: { onOpenLead?: (id: string) =>
               <ClipboardCheck className="size-4 text-muted-foreground" />Drip Completed
             </CardTitle>
             <CardDescription>
-              Finished their nurture drip — awaiting {canReview ? "your" : "manager/admin"} approval before Archived
+              Finished their nurture drip — awaiting {canReview ? "your" : "manager/admin"} approval before Archived.
+              No decision in {DRIP_COMPLETED_AUTO_REJECT_HOURS}h → goes to Re-qualify automatically.
             </CardDescription>
           </div>
           <Badge variant="outline" className="text-[10px]">{leads.length} pending</Badge>
@@ -141,7 +143,16 @@ export function DripCompletedView({ onOpenLead }: { onOpenLead?: (id: string) =>
                     flagged={lead.flagged}
                     dnd={lead.dnd}
                     onOpen={onOpenLead}
-                    meta={<span>Completed {lead.completedDays} days ago · {lead.reason}</span>}
+                    meta={
+                      <span>
+                        Completed {lead.completedDays} days ago · {lead.reason}
+                        {autoRejectCountdown(lead.autoRejectAt) && (
+                          <span className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                            {autoRejectCountdown(lead.autoRejectAt)}
+                          </span>
+                        )}
+                      </span>
+                    }
                     badge={
                       lead.dripTrack ? (
                         <Badge variant="secondary" className="text-[10px]">{TRACK_LABEL[lead.dripTrack]}</Badge>

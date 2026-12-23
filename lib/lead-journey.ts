@@ -1,4 +1,5 @@
 import type { LeadDetail } from "@/lib/api/leads"
+import { retrackDetail, retrackLogLine } from "@/lib/drip-retrack"
 
 export type JourneyTone = "neutral" | "good" | "warn" | "bad"
 
@@ -78,6 +79,7 @@ const DRIP_EXIT_LABEL: Record<string, string> = {
 // and what's needed instead.
 const REQUALIFY_REASON_LABEL: Record<string, string> = {
   "Drip-completed: manager rejected archive": "Follow-up cycle finished — call to re-confirm interest (kept active, not archived)",
+  "Drip-completed: auto re-qualify (no decision in 48h)": "Follow-up cycle finished — no Approve / Reject in 48h, so sent to re-qualify automatically",
   "Un-archived — re-qualify": "Re-opened — call to re-confirm interest",
 }
 const requalifyDetail = (reason?: string | null): string =>
@@ -178,6 +180,13 @@ export function buildLeadJourney(detail: LeadDetail): LeadJourney {
       detail: `${fc.call_attempts_used} call(s) · ${fc.status}`, at: ext.created_at,
       tone: fc.status === "exhausted" ? "bad" : "neutral" }, 1)
   }
+
+  ;(detail.dripRetracks ?? []).forEach((r, i) => {
+    push({ key: `drip-retrack-${i}`, phase: "drip", actor: r.trigger === "daily" || r.trigger === "backfill" ? "system" : "rep",
+      title: retrackLogLine(r),
+      detail: retrackDetail(r) || undefined,
+      at: r.at, tone: "neutral" }, 3)
+  })
 
   if (qualified) {
     // Qualification happens at the first ENGAGED call (which routes the lead to drip/meeting).

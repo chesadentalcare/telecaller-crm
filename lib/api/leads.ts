@@ -8,6 +8,7 @@
 // in this file too, so forms can pass their schema-shaped values straight in.
 
 import { api } from "./client"
+import type { DripRetrack, DripRetrackLogEntry, DripTrackJoined } from "@/lib/drip-retrack"
 import { endpoints } from "@/lib/api-config"
 import type { LeadIntakeValues } from "@/lib/schemas/lead-intake"
 import type { QualificationValues } from "@/lib/schemas/qualification"
@@ -669,6 +670,10 @@ export interface LeadDetail {
   // The track the lead actually ENTERED the drip on (earliest send), for the Journey's
   // "Entered drip · <track>" label — the current drip track can be a later promoted one.
   dripEntryTrack?: string | null
+  // Drip track switches by predicted closing date (engaged call, qualification,
+  // daily run, backfill), oldest first.
+  dripRetracks?: DripRetrackLogEntry[]
+  dripTrackJoined?: DripTrackJoined | null
 }
 
 export interface PipelineRow extends ReplyRowFields {
@@ -728,7 +733,7 @@ export interface NoResponseRow extends ReplyRowFields {
 
 export interface DripQueueRow extends ReplyRowFields {
   id: number
-  track: "1_month" | "3_month" | "6_plus_month"
+  track: "1_month" | "3_month" | "6_plus_month" | "24_month"
   messages_sent: number
   started_at: string | null
   next_message_at: string | null
@@ -779,6 +784,8 @@ export interface DripCompletedRow extends ReplyRowFields {
   state: string | null
   reason: string | null
   completed_days: number
+  completed_at?: string | null
+  auto_reject_at?: string | null
   drip_track?: "1_month" | "3_month" | "6_plus_month" | null
 }
 
@@ -1053,6 +1060,8 @@ export interface AttemptResponse {
   // or null when nothing was written (e.g. a stronger source already held the date).
   predictedCloseSource?: "auto_track" | "manual" | "drip_confirmed" | null
   predictedCloseSynced?: boolean // did the SAP PredictedClosingDate push succeed
+  // Present when this call's date moved the lead to another drip track.
+  retrack?: DripRetrack | null
   // Live SAP Conversation-Activity push result (null for non-call rows).
   sapActivity?: {
     synced: boolean
@@ -1167,6 +1176,7 @@ export const leadsApi = {
         route: string
         predictedClosingDate: string
         wasRequalification: boolean
+        retrack?: DripRetrack | null
         sapSynced: boolean
         sapReason?: string
       }>>(

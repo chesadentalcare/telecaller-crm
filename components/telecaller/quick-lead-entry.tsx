@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
+import { unusualDateQuestion } from "@/lib/drip-retrack"
 import { CheckCircle2, Loader2, Phone, User, Mail, MapPin, MessageSquare } from "lucide-react"
 
 import { Card, CardContent } from "@/components/ui/card"
@@ -260,6 +261,13 @@ export function QuickLeadEntry({
   const submit = async () => {
     const err = validate()
     if (err) { toast.error(err); return }
+
+    // A typed closing date that is past or more than a year away is usually the
+    // wrong year: confirm before saving so it can be corrected.
+    if (predictedClosingDate && predictedClosingDate !== autoClose) {
+      const question = unusualDateQuestion(predictedClosingDate)
+      if (question && !window.confirm(question)) return
+    }
 
     // Engaged meeting choice → physical (ready) / zoom (nurture consult) / drip (nurture).
     // Physical + Zoom are meetings → route to meeting_pending (readyNow); drip nurtures.

@@ -84,6 +84,7 @@ export const TRACK_LABEL: Record<string, string> = {
   "1_month": "1-month",
   "3_month": "3-month",
   "6_plus_month": "6-month",
+  "24_month": "24-month",
 }
 
 const reasonToKind = (reason: string): CallKind =>

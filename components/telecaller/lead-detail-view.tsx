@@ -78,6 +78,7 @@ import { SalesLogTab } from "./sales-log-tab"
 import { DndNotice } from "./dnd-badge"
 import type { LeadDnd } from "@/lib/types/lead"
 import { toast } from "sonner"
+import { retrackMessage, retrackReason, trackLabel as dripTrackName, unusualDateQuestion, type DripRetrackLogEntry, type DripTrackJoined } from "@/lib/drip-retrack"
 import { cn } from "@/lib/utils"
 import { repColor } from "@/lib/rep-color"
 import { stageLabel } from "@/lib/stage-label"
@@ -254,6 +255,9 @@ type LeadDetail = {
   dripRoundStartedAt?: Date
   // Current round's drip CALL dates (from call_nudges) — fills dates on call stages.
   dripCallDates?: { index: number; at: Date; done: boolean }[]
+  // Drip track switches by date (oldest first) and the switch that started the current track.
+  dripRetracks?: DripRetrackLogEntry[]
+  dripTrackJoined?: DripTrackJoined | null
   // CRM lock (SOP §4B — quote SLA breach)
   crmLocked: boolean
   crmLockedReason?: string
@@ -514,6 +518,8 @@ export function mapDetail(d: ApiLeadDetail): LeadDetail {
     dripCallDates: d.dripCallDates
       ? d.dripCallDates.map((cc) => ({ index: cc.index, at: new Date(cc.at), done: cc.done }))
       : undefined,
+    dripRetracks: d.dripRetracks ?? [],
+    dripTrackJoined: d.dripTrackJoined ?? null,
     crmLocked: !!ext.crm_locked,
     crmLockedReason: ext.crm_locked_reason ?? undefined,
     latestPhysicalMeetingId: latestPhysicalMeeting?.id,
@@ -1570,6 +1576,14 @@ export function CallsTab({
     }
     const submittedFlow = resolveFlow(values.outcome, { readyNow, niReason: niReason || undefined, attemptNumber })
 
+    // A closing date that is past or more than a year away is usually a typo (wrong
+    // year), so it is confirmed first. Checked for any date the telecaller typed, and
+    // on an Engaged call also for an old date left as it was (it decides the track).
+    if (values.predictedClosingDate && (values.outcome === "engaged" || closeSourceFor(values.predictedClosingDate) === "manual")) {
+      const question = unusualDateQuestion(values.predictedClosingDate)
+      if (question && !window.confirm(question)) return
+    }
+
     // ENGAGED · "No — nurture": ALWAYS open the Qualification modal in nurture mode. It
     // captures/confirms qualification AND chooses the next route (Zoom or Drip) under
     // "Next Step Route" — which then opens the Zoom modal or enters the drip + logs the
@@ -1624,6 +1638,8 @@ export function CallsTab({
       const res = await logAttempt(body)
       const routedServerSide = !!res.route
       toast.success(`Attempt #${res.attemptNumber} logged${res.route ? ` → ${res.route.replace(/_/g, " ")}` : ""}`)
+      const movedMsg = retrackMessage(res.retrack)
+      if (movedMsg) toast.info(movedMsg)
       setLogSuccess({ n: res.attemptNumber, outcome: values.outcome })
       if (res.predictedCloseSynced === false) {
         toast.warning("Predicted close saved, but the SAP push failed — it will need a re-sync.")
@@ -1677,6 +1693,8 @@ export function CallsTab({
         notes: engagedCallValues.notes,
       })
       toast.success(`Attempt #${res.attemptNumber} logged${res.route ? ` → ${res.route.replace(/_/g, " ")}` : ""}`)
+      const movedMsg = retrackMessage(res.retrack)
+      if (movedMsg) toast.info(movedMsg)
       setLogSuccess({ n: res.attemptNumber, outcome: "engaged" })
       let projectionLabel: string | undefined
       if (res.route !== "drip") {
@@ -3130,6 +3148,118 @@ const RAMP_START: Record<string, number> = {
 }
 
 // ─── Drip Tab — Gap #6: DripStateBadge + Gap #7: Manual Exit ───────────
+const shortDate = (d: Date | string | null | undefined) =>
+  d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""
+const shortDateTime = (d: Date | string | null | undefined) =>
+  d ? new Date(d).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""
+
+/**
+ * Drip track history: every track the lead has been on in order, what went out on each
+ * (with dates), each switch (when, from → to, why, closing date, where it continued), and
+ * for the current track what goes next. Shown only once the lead has switched track.
+ */
+function DripTrackHistory({ lead }: { lead: LeadDetail }) {
+  const switches = lead.dripRetracks ?? []
+  if (!switches.length || !lead.dripTrack) return null
+  const seqLabel = (track: string, i: number) => DRIP_SEQUENCE[track]?.[i]?.label ?? `Message #${i + 1}`
+  const seqLen = (track: string) => DRIP_SEQUENCE[track]?.length ?? 0
+  const nextIdx = lead.dripMessageIndex ?? 0
+  const upcoming = (DRIP_SEQUENCE[lead.dripTrack] ?? []).slice(nextIdx, nextIdx + 4)
+
+  return (
+    <div className="rounded-md border border-violet-500/30 bg-violet-500/5 p-3">
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-violet-800">
+        <History className="size-3.5" />Track history — {switches.length} switch{switches.length === 1 ? "" : "es"} by closing date
+      </p>
+      <ol className="relative space-y-2 border-l-2 border-violet-500/30 pl-4">
+        {switches.map((r, k) => {
+          const prev = r.previous
+          const items = prev
+            ? [
+                ...prev.sends.map((x) => ({ index: x.index, at: x.sentAt, call: false })),
+                ...prev.calls.map((x) => ({ index: x.index, at: x.at, call: true })),
+              ].sort((a, b) => a.index - b.index)
+            : []
+          return (
+            <Fragment key={k}>
+              {/* the old track stretch */}
+              <li className="relative">
+                <span className="absolute -left-[21px] top-1 size-2.5 rounded-full bg-muted-foreground/50" />
+                <p className="text-xs font-medium">
+                  {dripTrackName(r.fromTrack)} track
+                  <span className="font-normal text-muted-foreground">
+                    {prev?.startedAt ? ` · ${shortDate(prev.startedAt)} → ${shortDate(r.at)}` : ` · until ${shortDate(r.at)}`}
+                  </span>
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {r.fromIndex != null && r.fromIndex > 0
+                    ? `Reached #${r.fromIndex} of ${seqLen(r.fromTrack)}`
+                    : "Moved before any message went out"}
+                  {prev ? ` · ${prev.sends.length} WhatsApp sent${prev.calls.length ? `, ${prev.calls.length} call${prev.calls.length === 1 ? "" : "s"}` : ""}` : ""}
+                </p>
+                {items.length > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-[11px] text-violet-700">What went out on this track</summary>
+                    <ul className="mt-1 space-y-0.5">
+                      {items.map((x) => (
+                        <li key={`${x.call ? "c" : "w"}${x.index}`} className="flex items-center gap-1.5 text-[11px]">
+                          <CheckCircle2 className="size-3 text-success shrink-0" />
+                          {x.call ? <Phone className="size-3 text-muted-foreground shrink-0" /> : <MessageSquare className="size-3 text-muted-foreground shrink-0" />}
+                          <span className="font-mono text-[10px] text-muted-foreground">#{x.index + 1}</span>
+                          <span className="truncate">{seqLabel(r.fromTrack, x.index)}</span>
+                          <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">{shortDate(x.at)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </li>
+              {/* the switch itself */}
+              <li className="relative">
+                <span className="absolute -left-[22px] top-0.5 flex size-3 items-center justify-center rounded-full bg-violet-600" />
+                <p className="text-xs font-semibold text-violet-800">
+                  {shortDateTime(r.at)} · Moved {dripTrackName(r.fromTrack)} → {dripTrackName(r.toTrack)}
+                  <span className="font-normal"> ({retrackReason(r.trigger)})</span>
+                </p>
+                <p className="text-[11px] text-violet-800/80">
+                  {r.predictedDate ? `Closing date ${shortDate(String(r.predictedDate).slice(0, 10))}` : "Closing date"}
+                  {r.daysLeft != null ? ` · ${r.daysLeft} days left` : ""}
+                  {r.toIndex != null ? ` · continued at #${r.toIndex + 1} ${seqLabel(r.toTrack, r.toIndex)}` : ""}
+                  {r.changedBy && r.changedBy !== "system" ? ` · by ${r.changedBy}` : ""}
+                </p>
+              </li>
+            </Fragment>
+          )
+        })}
+        {/* now */}
+        <li className="relative">
+          <span className="absolute -left-[22px] top-0.5 size-3 rounded-full bg-amber-500 ring-2 ring-amber-500/30" />
+          <p className="text-xs font-semibold">
+            {dripTrackName(lead.dripTrack)} track · now
+            <span className="font-normal text-muted-foreground">
+              {" "}· at #{Math.min(nextIdx + 1, seqLen(lead.dripTrack))} of {seqLen(lead.dripTrack)}
+            </span>
+          </p>
+          {upcoming.length > 0 && (
+            <ul className="mt-1 space-y-0.5">
+              {upcoming.map((t, j) => (
+                <li key={j} className={cn("flex items-center gap-1.5 text-[11px]", j > 0 && "opacity-60")}>
+                  {j === 0 ? <Clock className="size-3 text-primary shrink-0" /> : t.channel === "call" ? <Phone className="size-3 text-muted-foreground shrink-0" /> : <MessageSquare className="size-3 text-muted-foreground shrink-0" />}
+                  <span className="font-mono text-[10px] text-muted-foreground">#{nextIdx + j + 1}</span>
+                  <span className="truncate">{t.label}</span>
+                  {j === 0 && lead.dripNextMessageAt && (
+                    <span className="ml-auto shrink-0 text-[10px] font-medium text-primary">next · {shortDateTime(lead.dripNextMessageAt)}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      </ol>
+    </div>
+  )
+}
+
 export function DripTab({ lead }: { lead: LeadDetail }) {
   const [exitOpen, setExitOpen] = useState(false)
   const [exitReason, setExitReason] = useState("")
@@ -3235,6 +3365,10 @@ export function DripTab({ lead }: { lead: LeadDetail }) {
   for (const cc of isCurrentRound ? (lead.dripCallDates ?? []) : (pastRound?.calls ?? [])) {
     if (!callDateByIndex.has(cc.index)) callDateByIndex.set(cc.index, cc.at)
   }
+  // The lead joined its current track part-way through, by a date switch: earlier messages
+  // of this track were never meant for it (they are not "skipped").
+  const joined = isCurrentRound ? (lead.dripTrackJoined ?? null) : null
+  const joinIndex = joined?.startIndex ?? null
 
   return (
     <div className="space-y-4">
@@ -3284,6 +3418,11 @@ export function DripTab({ lead }: { lead: LeadDetail }) {
                 <Badge className="gap-1 bg-amber-500/15 text-amber-700 border-amber-500/40 text-[10px] font-bold">
                   <Zap className="size-3" />
                   Final-month sprint · 1-month pace
+                </Badge>
+              )}
+              {joined && (
+                <Badge className="bg-violet-500/10 text-violet-700 border-violet-500/30 text-[10px]">
+                  Moved from {dripTrackName(joined.fromTrack)} · {shortDate(joined.at)}
                 </Badge>
               )}
               {isCurrentRound ? (
@@ -3368,6 +3507,8 @@ export function DripTab({ lead }: { lead: LeadDetail }) {
                   </p>
                 </div>
               )}
+
+              <DripTrackHistory lead={lead} />
             </>
           ) : (
             <div className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
@@ -3399,10 +3540,13 @@ export function DripTab({ lead }: { lead: LeadDetail }) {
                   const sent = viewSentByIndex.get(i)
                   const isCurrentTouch = isCurrentRound && i === idx
                   const callAt = t.channel === "call" ? (callDateByIndex.get(i) ?? null) : null
-                  const anchorAt = i === 0 ? roundStartDate : null
+                  const beforeJoin = joinIndex != null && i < joinIndex
+                  const anchorAt = i === 0 && !beforeJoin ? roundStartDate : null
                   const hasRealDate = !!sent || !!callAt || !!anchorAt
                   let state: "done" | "passed" | "current" | "skipped" | "upcoming"
-                  if (viewHasSendData) {
+                  if (beforeJoin && !sent) {
+                    state = "skipped"
+                  } else if (viewHasSendData) {
                     if (sent) state = "done"
                     else if (isCurrentTouch) state = "current"
                     // Behind the pointer: a real date = it happened (passed); no date in the CURRENT
@@ -3423,6 +3567,17 @@ export function DripTab({ lead }: { lead: LeadDetail }) {
                   const rampCount = rampStart != null ? (sprintStart ?? DRIP_SEQUENCE[viewTrack].length) - rampStart : 0
                   return (
                     <Fragment key={i}>
+                      {joined && joinIndex === i && (
+                        <li className="mt-2 rounded-md border-2 border-violet-500/50 bg-violet-500/10 px-2 py-1.5">
+                          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-violet-700">
+                            <History className="size-3.5" />
+                            Joined this track here · {shortDateTime(joined.at)}
+                          </p>
+                          <p className="text-[10px] font-semibold text-violet-700/90">
+                            Moved from the {dripTrackName(joined.fromTrack)} track ({retrackReason(joined.trigger)}). Messages above this line were not sent on this track.
+                          </p>
+                        </li>
+                      )}
                       {rampStart != null && i === rampStart && (
                         <li className="mt-2 rounded-md border-2 border-blue-500/50 bg-blue-500/10 px-2 py-1.5">
                           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-blue-700">
@@ -3472,6 +3627,8 @@ export function DripTab({ lead }: { lead: LeadDetail }) {
                             <span className="block text-[9px] text-muted-foreground/70">
                               {shownDate.toLocaleDateString(undefined, { day: "numeric", month: "short" })}
                             </span>
+                          ) : beforeJoin ? (
+                            <span className="block text-[9px] text-violet-600/70">before switch</span>
                           ) : i < idx ? (
                             <span className="block text-[9px] text-amber-600/70">{isCurrentRound ? "skipped" : "—"}</span>
                           ) : null}
