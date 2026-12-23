@@ -209,7 +209,7 @@ export function buildLeadJourney(detail: LeadDetail): LeadJourney {
   }
 
   ;(detail.dripRetracks ?? []).forEach((r, i) => {
-    push({ key: `drip-retrack-${i}`, phase: "drip", actor: r.trigger === "daily" || r.trigger === "backfill" ? "system" : "rep",
+    push({ key: `drip-retrack-${i}`, phase: "drip", actor: r.trigger === "daily" || r.trigger === "backfill" || r.trigger === "finished_track" ? "system" : "rep",
       title: retrackLogLine(r),
       detail: retrackDetail(r) || undefined,
       at: r.at, tone: "neutral" }, 3)
