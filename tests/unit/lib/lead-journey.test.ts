@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { buildLeadJourney } from "@/lib/lead-journey"
+import { buildLeadJourney, validServerJourney } from "@/lib/lead-journey"
 import type { LeadDetail } from "@/lib/api/leads"
 
 type Ext = Record<string, unknown>
@@ -340,5 +340,22 @@ describe("buildLeadJourney — drip track switches by date", () => {
     expect(steps[0].actor).toBe("system")
     expect(steps[1].actor).toBe("rep")
     expect(steps[1].detail).toBe("closing date 26 Sep 2026 · 20 days left · 3-month had reached #2 · continues at #2")
+  })
+})
+
+describe("validServerJourney (server Journey with fallback)", () => {
+  const step = { key: "a", phase: "call", actor: "rep", title: "Call — engaged", tone: "good", round: 1, at: "2026-12-02T12:12:58.000Z" }
+  const summary = { stage: "qualified", route: "drip_info", qualified: true, inDrip: true, dripTrack: "6-month+ track",
+    awaitingReply: false, optedOut: false, terminal: null, totalEvents: 1, rounds: 1 }
+  it("accepts a well-formed server journey", () => {
+    expect(validServerJourney({ steps: [step], summary, meta: { version: 1 } })?.steps).toHaveLength(1)
+  })
+  it("rejects anything the screen cannot draw, so the local builder is used", () => {
+    expect(validServerJourney(undefined)).toBeNull()
+    expect(validServerJourney({ steps: [], summary })).toBeNull()
+    expect(validServerJourney({ steps: [{ ...step, phase: "unknown" }], summary })).toBeNull()
+    expect(validServerJourney({ steps: [{ ...step, actor: "bot" }], summary })).toBeNull()
+    expect(validServerJourney({ steps: [{ ...step, round: "1" }], summary })).toBeNull()
+    expect(validServerJourney({ steps: [step] })).toBeNull()
   })
 })

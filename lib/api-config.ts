@@ -82,6 +82,8 @@ export const endpoints = {
   leadsSearch: "/leads/search",           // GET ?q= — global lead search (name / phone / id, all stages)
   leadDetail: (id: string) => `/leads/${id}`,
   leadScoreHistory: (id: string) => `/leads/${id}/score-history`,
+  // Lead Journey built on the server (Release 1); the UI falls back to lib/lead-journey.
+  leadJourney: (id: string) => `/leads/${id}/journey`,
   // Amendment 2 — full-field lead edit (PATCH).
   leadUpdate: (id: string) => `/leads/${id}`,
   leadVerifyPhone: (id: string) => `/leads/${id}/verify-phone`,
