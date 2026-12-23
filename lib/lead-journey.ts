@@ -52,6 +52,33 @@ export interface LeadJourney {
   summary: JourneySummary
 }
 
+/** GET /leads/:id/journey — same steps/summary, plus what the server could not show. */
+export interface ServerJourney extends LeadJourney {
+  meta?: {
+    version: number
+    truncated?: Record<string, boolean>
+    gatewayDuplicatesHidden?: { gatewayId: number; whatsappId: number }[]
+    counts?: Record<string, number>
+  }
+}
+
+const PHASES = new Set<JourneyPhase>(["intake", "contact", "qualify", "call", "drip", "reply", "meeting", "quote", "sales", "dormant", "current"])
+const ACTORS = new Set<JourneyActor>(["system", "rep", "customer", "sales"])
+const TONES = new Set<JourneyTone>(["neutral", "good", "warn", "bad"])
+
+/**
+ * Accept the server Journey only if every step is something the screen can draw;
+ * otherwise return null so the caller uses buildLeadJourney (today's builder).
+ */
+export function validServerJourney(j: unknown): LeadJourney | null {
+  if (!j || typeof j !== "object") return null
+  const { steps, summary } = j as Partial<LeadJourney>
+  if (!Array.isArray(steps) || steps.length === 0 || !summary || typeof summary !== "object") return null
+  const ok = steps.every((s) => s && typeof s.key === "string" && typeof s.title === "string"
+    && PHASES.has(s.phase) && ACTORS.has(s.actor) && TONES.has(s.tone) && Number.isInteger(s.round))
+  return ok ? { steps, summary } : null
+}
+
 const TERMINAL_STAGES = new Set(["closed_won", "closed_lost", "won", "lost", "archived"])
 
 const TRACK_LABEL: Record<string, string> = {

@@ -9,6 +9,7 @@
 
 import { api } from "./client"
 import type { DripRetrack, DripRetrackLogEntry, DripTrackJoined } from "@/lib/drip-retrack"
+import type { ServerJourney } from "@/lib/lead-journey"
 import { endpoints } from "@/lib/api-config"
 import type { LeadIntakeValues } from "@/lib/schemas/lead-intake"
 import type { QualificationValues } from "@/lib/schemas/qualification"
@@ -1108,6 +1109,10 @@ export const leadsApi = {
 
   detail: (id: number | string) =>
     unwrap(api.get<Envelope<LeadDetail>>(endpoints.leadDetail(String(id)))),
+
+  /** Server-built Journey ({ steps, summary, meta }); throws on 404/500 so callers can fall back. */
+  journey: (id: number | string) =>
+    unwrap(api.get<Envelope<ServerJourney>>(endpoints.leadJourney(String(id)))),
 
   scoreHistory: (id: number | string) =>
     unwrap(api.get<Envelope<ScoreHistory>>(endpoints.leadScoreHistory(String(id)))),

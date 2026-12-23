@@ -8,7 +8,9 @@ import {
 } from "lucide-react"
 
 import type { LeadDetail } from "@/lib/api/leads"
-import { buildLeadJourney, type JourneyActor, type JourneyPhase, type JourneyStep, type JourneyTone } from "@/lib/lead-journey"
+import { buildLeadJourney, validServerJourney, type JourneyActor, type JourneyPhase, type JourneyStep, type JourneyTone } from "@/lib/lead-journey"
+import { useQuery } from "@tanstack/react-query"
+import { leadsApi } from "@/lib/api/leads"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
@@ -111,11 +113,21 @@ function RoundDivider({ round, at }: { round: number; at?: string | null }) {
 
 export function LeadJourney({ detail }: { detail?: LeadDetail | null }) {
   const cols = useCols()
+  const oppId = detail?.extension?.opportunity_doc_entry
+  // Server-built Journey (every recorded event). Refetches when the lead changes.
+  // Missing (older backend), failing or malformed → today's builder below.
+  const server = useQuery({
+    queryKey: ["lead-journey", oppId, detail?.extension?.updated_at ?? null],
+    queryFn: () => leadsApi.journey(oppId as number),
+    enabled: !!oppId,
+    retry: false,
+    staleTime: 30_000,
+  })
   if (!detail) {
     return <p className="py-10 text-center text-sm text-muted-foreground">Loading the journey…</p>
   }
 
-  const { steps, summary } = buildLeadJourney(detail)
+  const { steps, summary } = validServerJourney(server.data) ?? buildLeadJourney(detail)
 
   // Group consecutive steps by round so each round gets its own serpentine block,
   // separated by a bold "Second round started" divider. The flow still reads
