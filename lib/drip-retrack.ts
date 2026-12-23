@@ -81,6 +81,7 @@ const TRIGGER_LABEL: Record<string, string> = {
   quick_lead: "quick lead",
   daily: "date getting closer",
   backfill: "date check",
+  finished_track: "track already finished",
 }
 
 /** One line for the lead journey, e.g. "Drip moved 6-month → 3-month (date getting closer)". */
